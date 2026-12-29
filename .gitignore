@@ -1,0 +1,7 @@
+# build output
+.build/
+package/plugins/PortalWorks.asi
+package/plugins/PortalWorks/core.dll
+package/plugins/PortalWorks/*.txt
+package/plugins/PortalWorks/pictures-*
+package/plugins/PortalWorks/probe*

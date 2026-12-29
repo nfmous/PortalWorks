@@ -1,0 +1,21 @@
+# A pushed tag vX.Y.Z becomes a release with release/PortalWorks-X.Y.Z.zip and that version's notes from CHANGELOG.md. Versions below 1.0 are pre-releases.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          V="${TAG#v}"; ZIP="release/PortalWorks-$V.zip"; test -f "$ZIP"
+          awk -v v="## $V" 'index($0, v) == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          echo "SHA-256: \`$(sha256sum "$ZIP" | cut -d' ' -f1)\`" >> notes.md
+          PRE=""; case "$V" in 0.*) PRE="--prerelease";; esac
+          gh release create "$TAG" "$ZIP" --title "PortalWorks $V" --notes-file notes.md --verify-tag $PRE
