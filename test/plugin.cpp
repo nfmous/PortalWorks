@@ -13,8 +13,10 @@ static uint8_t *img; static uint64_t size_; static const uint8_t *file; static v
 static alignas(16) float rec[64]; static bool shown; static Frame mainCam; static float sentM[16], sx, sy, sxBefore; static alignas(16) uint8_t phase[0x9960];
 static float *consts() { return (float *)(img + 0x7658660 + 0x180); }
 static void VISE_CALL log_(void *, vise_log_level_t, vise_str_view_t s) { printf("      %.*s\n", (int)s.len, s.data); }
-static vise_status_t VISE_CALL sub(void *, vise_str_view_t, vise_event_fn f, void *, vise_handle_t *) { onSet = f; return VISE_OK; }
-static std::string said; static vise_status_t VISE_CALL emit_(void *, vise_str_view_t, vise_str_view_t p, uint32_t) { said.assign(p.data, p.len); return VISE_OK; }
+// The plugin and the script only reach each other through event names: every name must stand in the real script, letter for letter.
+static std::string script_; static int badNames, names; static void known(vise_str_view_t n) { names++; if (script_.find("\"" + std::string(n.data, n.len) + "\"") == std::string::npos) { if (!badNames++) printf("FAIL the script has no event \"%.*s\"\n", (int)n.len, n.data); } }
+static vise_status_t VISE_CALL sub(void *, vise_str_view_t n, vise_event_fn f, void *, vise_handle_t *) { known(n); onSet = f; return VISE_OK; }
+static std::string said; static vise_status_t VISE_CALL emit_(void *, vise_str_view_t n, vise_str_view_t p, uint32_t) { known(n); said.assign(p.data, p.len); return VISE_OK; }
 static vise_status_t VISE_CALL target(void *, vise_target_image_info_v1 *i) { i->base_address = (uint64_t)img; i->image_size = size_; return VISE_OK; }
 static float *gameRecord() { return rec; } static uint8_t gameActive() { return shown; }
 static void gameMatrix(float *m) { memcpy(sentM, m, 64); } static void gameShear(uint8_t *, float x, float y) { sx = x; sy = y; }
@@ -54,9 +56,10 @@ static vise_status_t VISE_CALL hook(void *, const vise_hook_desc_v1 *d, vise_han
   *d->original = d->target_rva == 0xD31110 ? (void *)gameTidy : d->target_rva == 0x139BB0 || d->target_rva == 0x4FF4760 ? (void *)gameThings : d->target_rva == 0x50708C0 ? (void *)gameRecord : d->target_rva == 0x5070890 ? (void *)gameActive : d->target_rva == 0x25E7500 ? (void *)gameMatrix : d->target_rva == 0x540F340 ? (void *)gameShear : d->target_rva == 0x2493170 ? (void *)gameShearBoth : d->target_rva == 0x1336F70 ? (void *)gameUpdate : d->target_rva == 0xCDFF20 ? (void *)gameOutdoors : d->target_rva == 0x329B720 ? (void *)gameCull : d->target_rva == 0x52B8C20 ? (void *)gameTargets : d->target_rva == 0x1E9FF0 ? (void *)gameDraw : d->target_rva == 0x25EED00 ? (void *)gameFinish : d->target_rva == 0x7B4D50 ? (void *)gameFactor : d->target_rva == 0x4ADE10 ? (void *)gameScene : d->target_rva == 0x1EBC1E0 ? (void *)gameMake : (void *)gameCamera;
   return VISE_OK;
 }
-static void tell(const char *s) { onSet(nullptr, {"portalworks.set", 12}, {s, strlen(s)}); }
+static void tell(const char *s) { onSet(nullptr, {"portalworks.set", 15}, {s, strlen(s)}); }
 static bool near_(V3 a, V3 b, float e = 3e-3f) { return len(a - b) < e; }
 int main(int, char **a) {
+  if (FILE *q = fopen("package\\scripts\\PortalWorks.luau", "rb")) { char c[4096]; size_t k; while ((k = fread(c, 1, sizeof c, q)) > 0) script_.append(c, k); fclose(q); }
   HANDLE f = CreateFileA(a[2], GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
   HANDLE m = CreateFileMappingA(f, nullptr, PAGE_READONLY | SEC_IMAGE_NO_EXECUTE, 0, 0, nullptr); file = (uint8_t *)MapViewOfFile(m, FILE_MAP_READ, 0, 0, 0);
   if (!file) { puts("FAIL no game file"); return 1; }
@@ -173,5 +176,6 @@ int main(int, char **a) {
     tell("halves 0"); tell("tick"); look(); update(phase); draw(viewA + 0x30); CHECK(drews == 1); tell("halves 1"); store((float *)(one + 0x70), {10, 26, 5}); tell("tick"); tell("tick"); look(); update(phase); draw(viewA + 0x30); CHECK(drews == 1);
     *(uint8_t **)(img + 0xABBE7C0 + 24) = nullptr; tell("off"); tell("tick"); ownVp = false; *(uint32_t *)(img + 0x6E08B2C) = 0; }
   tell("pair 10 30 5 0 -1 0 0 0 1 0.6 1.1 200 -40 9 0.6 0.8 0 0 0 1 0.6 1.1"); look(); update(phase); ((vise_plugin_shutdown_fn)GetProcAddress(GetModuleHandleA(a[1]), "vise_plugin_shutdown"))(&h); CHECK(!active() && record() == rec);
+  CHECK(names >= 2 && !badNames); CHECK(std::string(info.name.data, info.name.len) == "PortalWorks");
   printf(bad ? "%d FAILED\n" : "plugin: all checks passed\n", bad); return bad;
 }

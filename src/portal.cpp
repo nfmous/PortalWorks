@@ -14,6 +14,7 @@
 #include "pass.hpp"
 #include "gun.hpp"
 #include "vise.h"
+template <size_t N> static vise_str_view_t text(const char (&s)[N]) { return {s, N - 1}; } // counted by the compiler: a name of the wrong length reaches nobody
 #include "save.hpp"
 #include "probe.hpp"
 using namespace portal;
@@ -632,7 +633,7 @@ static void tellEye() { // answers "eye": the picture's own camera, so the ray g
   feelLight(); askedAt = GetTickCount64(); AcquireSRWLockShared(&lock); const View v = eye; ReleaseSRWLockShared(&lock);
   if (!finite(v.at) || !finite(v.ahead) || len(v.ahead) < 0.9f) return;
   char s[300]; const int n = snprintf(s, sizeof s, "{\"x\":%.4f,\"y\":%.4f,\"z\":%.4f,\"dx\":%.6f,\"dy\":%.6f,\"dz\":%.6f,\"wheel\":%d,\"quality\":%d,\"using\":%d}", v.at.x, v.at.y, v.at.z, v.ahead.x, v.ahead.y, v.ahead.z, notches.exchange(0), wanted.load(), (int)(inUse * 100 + 0.5f));
-  if (host->emit_event) host->emit_event(host->ctx, {"portalworks.eye", 12}, {s, (size_t)n}, 0);
+  if (host->emit_event) host->emit_event(host->ctx, text("portalworks.eye"), {s, (size_t)n}, 0);
 }
 
 // The game, as the crossing sees it. Script thread only.
@@ -801,7 +802,7 @@ static void holdTick(pass::Id who) { // on foot: an empty hand; the arm only mim
   if (!hold.empty) { if (bare(now) && bare(want)) hold.empty = true; else if (t - hold.asked > 1) hold.asked = t, draw(who, EMPTY); return; }
   // A weapon was chosen: the portal gun goes away like any other, and that one stays in the hand.
   const uint32_t other = !bare(want) ? want : !bare(now) ? now : 0; if (other != hold.other) hold.other = other, hold.since = t;
-  if (other && !hold.left && t - hold.since > 0.05) { hold.left = true; say(VISE_LOG_INFO, "PortalWorks: gun: %08X was chosen, the portal gun goes away", other); if (host->emit_event) host->emit_event(host->ctx, {"portalworks.away", 13}, {"{}", 2}, 0); }
+  if (other && !hold.left && t - hold.since > 0.05) { hold.left = true; say(VISE_LOG_INFO, "PortalWorks: gun: %08X was chosen, the portal gun goes away", other); if (host->emit_event) host->emit_event(host->ctx, text("portalworks.away"), {"{}", 2}, 0); }
 }
 static void gunTick() {
   static double looked = -10, out = -1, before_ = 0; static bool told = false; const double t = seconds(); Hand h; AcquireSRWLockShared(&handLock); const Fit f = fit; const V3 way = pointing; gun::Shot s[4]; memcpy(s, shots_, sizeof s); ReleaseSRWLockShared(&handLock);
@@ -885,7 +886,7 @@ static void VISE_CALL onSet(void *, vise_str_view_t, vise_str_view_t p) {
   if (!strncmp(c, "ride ", 5)) { riding = atoi(c + 5) != 0; return; } // 0: the view jumps, as up to 0.9.1
   if (!strncmp(c, "falls ", 6)) { tellFalls = atoi(c + 6) != 0; return; }
   if (!strncmp(c, "limp ", 5)) { wantLimp = atoi(c + 5); return; }
-  if (!strncmp(c, "shoot ", 6)) { float v[6]; char j[200]; const bool two = c[6] == 'o'; const char *q = strchr(c + 6, ' '); if (q && numbers(q, v, 6)) { const int n = snprintf(j, sizeof j, "{\"which\":\"%s\",\"x\":%.4f,\"y\":%.4f,\"z\":%.4f,\"dx\":%.5f,\"dy\":%.5f,\"dz\":%.5f}", two ? "orange" : "blue", v[0], v[1], v[2], v[3], v[4], v[5]); if (host->emit_event) host->emit_event(host->ctx, {"portalworks.shoot", 14}, {j, (size_t)n}, 0); } return; } // for trying: as if fired from there
+  if (!strncmp(c, "shoot ", 6)) { float v[6]; char j[200]; const bool two = c[6] == 'o'; const char *q = strchr(c + 6, ' '); if (q && numbers(q, v, 6)) { const int n = snprintf(j, sizeof j, "{\"which\":\"%s\",\"x\":%.4f,\"y\":%.4f,\"z\":%.4f,\"dx\":%.5f,\"dy\":%.5f,\"dz\":%.5f}", two ? "orange" : "blue", v[0], v[1], v[2], v[3], v[4], v[5]); if (host->emit_event) host->emit_event(host->ctx, text("portalworks.shoot"), {j, (size_t)n}, 0); } return; } // for trying: as if fired from there
   if (!strncmp(c, "pass ", 5)) { passing = atoi(c + 5) != 0; return; }
   if (!strncmp(c, "throw ", 6)) { wantSend = atoi(c + 6); return; }
   if (!strncmp(c, "eye", 3)) { tellEye(); return; }
@@ -929,7 +930,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1 *h, vise_plugin_info_v1 *info) {
   if (!vise_host_compatible(h)) return VISE_ERR_ABI_MISMATCH;
   host = h;
   info->size = sizeof *info; info->abi_major = 1; info->abi_minor = 10;
-  info->name = {"PortalWorks", 8}; info->version = {"0.22.4", 6}; info->author = {"local", 5};
+  info->name = text("PortalWorks"); info->version = text("0.22.5"); info->author = {"local", 5};
   vise_target_image_info_v1 image{}; image.size = sizeof image;
   if (h->target_image(h->ctx, &image) != VISE_OK) return VISE_ERR_UNAVAILABLE;
   base = probe::base = (uint8_t *)image.base_address; loadQuality();
@@ -973,10 +974,10 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1 *h, vise_plugin_info_v1 *info) {
     vise_hook_desc_v1 d{}; d.size = sizeof d; d.target_rva = p ? probe::PASS[n] : probe::DRAW[n]; d.detour = to[n]; d.original = (void **)(p ? &probe::passWas[n] : &probe::drawWas[n]); d.expected = p ? probe::PASS1[n] : probe::DRAW1[n]; d.expected_len = 16;
     vise_handle_t t{}; const vise_status_t s = h->register_hook(h->ctx, &d, &t); if (s != VISE_OK) { could++; say(VISE_LOG_WARN, "PortalWorks: probe can't use %X (%s)", (uint32_t)d.target_rva, vise_status_name(s)); } }
   (void)could;
-  vise_handle_t e{}; const vise_status_t s = h->subscribe_event(h->ctx, {"portalworks.set", 12}, onSet, nullptr, &e);
+  vise_handle_t e{}; const vise_status_t s = h->subscribe_event(h->ctx, text("portalworks.set"), onSet, nullptr, &e);
   if (s != VISE_OK) return s;
   drawOne = (void (*)(uint8_t *, uint32_t, uint32_t))(base + 0x29E3220); alive = true; watching = true; if (HANDLE t = CreateThread(nullptr, 0, readOrders, nullptr, 0, nullptr)) CloseHandle(t); else watching = false;
-  if (h->emit_event) h->emit_event(h->ctx, {"portalworks.hello", 14}, {"{}", 2}, 0);
+  if (h->emit_event) h->emit_event(h->ctx, text("portalworks.hello"), {"{}", 2}, 0);
   say(VISE_LOG_INFO, "PortalWorks: ready");
   return VISE_OK;
 }

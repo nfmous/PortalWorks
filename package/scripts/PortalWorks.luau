@@ -1,5 +1,5 @@
 --!nonstrict
--- PortalWorks 0.22.4: two portals on the surfaces you aim at. Needs PortalWorks.asi; the gun is plugins\PortalWorks\gun.obj, set up in the menu under PortalWorks.
+-- PortalWorks 0.22.5: two portals on the surfaces you aim at. Needs PortalWorks.asi; the gun is plugins\PortalWorks\gun.obj, set up in the menu under PortalWorks.
 -- Shift+P, or the switch in the menu under PortalWorks: portal gun out or away. While it is out: fire (R2) = blue portal, aim (L2) = orange portal,
 -- reload (R) = remove both,
 -- mouse wheel = size. The dot turns red and a line says why when a portal doesn't fit.

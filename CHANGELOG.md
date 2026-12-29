@@ -1,5 +1,9 @@
 # Changes
 
+## 0.22.5 (2026-12-29)
+
+**Fixes 0.22.4, which did not work at all:** Shift+P showed no gun, and shooting said "no camera yet". If you have 0.22.4, replace all of its files with these.
+
 ## 0.22.4 (2026-12-28)
 
 First public version. A beta: playable, with known problems.

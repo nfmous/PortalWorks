@@ -20,7 +20,7 @@ int main(int, char **a) { // .asi in its own folder, a second build of the core
   img = (uint8_t *)VirtualAlloc(nullptr, 0xB000000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
   vise_host_api_v1 h{}; h.size = sizeof h; h.abi_major = 1; h.abi_minor = 10; h.log = log_; h.emit_event = emit_; h.subscribe_event = sub; h.unsubscribe_event = unsub; h.target_image = target; h.register_hook = hook; h.unregister_hook = unhook;
   HMODULE m = LoadLibraryA(a[1]); auto init = (vise_plugin_entry_fn)GetProcAddress(m, "vise_plugin_init"); vise_plugin_info_v1 info{};
-  CHECK(init(&h, &info) == VISE_OK && info.name.len == 8); const size_t n = hooks.size(); CHECK(n > 20 && events.size() == 1); const uint64_t first = hooks.begin()->first; void *was = (void *)events.begin()->second;
+  CHECK(init(&h, &info) == VISE_OK && info.name.len == 11); const size_t n = hooks.size(); CHECK(n > 20 && events.size() == 1); const uint64_t first = hooks.begin()->first; void *was = (void *)events.begin()->second;
   Sleep(1100); CHECK(hooks.begin()->first == first); // nothing changed: nothing swapped
   auto touch = [&] { HANDLE f = CreateFileA(core, FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr); FILETIME t; GetSystemTimeAsFileTime(&t); SetFileTime(f, nullptr, nullptr, &t); CloseHandle(f); };
   strcpy(last, ""); touch(); until([] { return strstr(last, "swapped") != nullptr; }); CHECK(hooks.size() == n && !refused && hooks.begin()->first > first && events.size() == 1 && (void *)events.begin()->second != was);

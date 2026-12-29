@@ -36,5 +36,8 @@ moved["Size (%)"] = 150 menus[1]() run(60) assert(has("1.500 1.000 1.000 1$") an
 moved = { ["Back to how it was"] = true } menus[1]() run(60) assert(kept.gun2.size == 100 and kept.gun2.arm == 1, "back") sent = {} on["portalworks.hello"]() assert(has("^gun 1$") and has("^gunset "), "hello") on.hud()
 sent = {} on["portalworks.away"]() assert(has("^gun 0$"), "away") sent = {} on["portalworks.away"]() assert(#sent == 0, "already away") keys.SHIFT, keys.P = true, true run(1) keys.SHIFT, keys.P = false, false run(1) assert(has("^gun 1$"), "again") keys.SHIFT, keys.P = true, true run(1) assert(has("^gun 0$")) on.unload() print("script: all checks passed")
 `;
+// Every event name in the plugin stands in the script too, and none has its length counted by hand.
+const cpp = fs.readFileSync(path.join(root, "src/portal.cpp"), "utf8"), luau = fs.readFileSync(path.join(root, "package/scripts/PortalWorks.luau"), "utf8"), names = [...cpp.matchAll(/text\("(portalworks\.\w+)"\)/g)].map(m => m[1]);
+if (names.length < 5 || names.some(n => !luau.includes(`"${n}"`)) || /\{"portalworks\.\w+", \d+\}/.test(cpp)) { console.log("FAIL event names", names); process.exit(1); }
 const f = path.join(root, ".build", "script-test.luau"); fs.writeFileSync(f, stub + fs.readFileSync(path.join(root, "package/scripts/PortalWorks.luau"), "utf8").replace("--!nonstrict", "") + end);
 const r = cp.spawnSync(L, [f], { encoding: "utf8" }); process.stdout.write(r.stdout + r.stderr); process.exit(/all checks passed/.test(r.stdout) ? 0 : 1);

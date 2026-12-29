@@ -4,7 +4,7 @@
 
 ![The portal gun, an original model made for this mod](docs/gun.png)
 
-> **This is a beta (0.22.4).** It is playable, but unfinished and has known problems. Save your game first.
+> **This is a beta (0.22.5).** It is playable, but unfinished and has known problems. Save your game first.
 > It is for offline single-player only.
 
 *For game build 1.0.2.1 with VISE 1.1.0. It has been tested on one PC only.*
@@ -116,6 +116,12 @@ Both windows are in the VISE menu:
 - **Two crashes at start-up** happened with an older build (0.21.0). The cause was not found. It has not come back in the few starts since.
 - **A truck was once seen driving without its cab** for a few seconds. The cause is not known.
 - The mod writes many diagnostic lines to `vise.log`.
+
+## Help: it doesn't work
+
+- **"no camera yet" and no gun:** you have 0.22.4, which was broken. Get 0.22.5 or newer and replace all files.
+- **Still the same with a newer version:** the plugin did not start. Check that both `plugins\PortalWorks.asi` and `plugins\PortalWorks\core.dll` are there, and that the game is build 1.0.2.1. `vise.log` should say `PortalWorks: ready`.
+- **Nothing happens on Shift+P:** the script did not start. Check `scripts\PortalWorks.luau` and that VISE's `vise-luau.asi` is installed.
 
 ## What comes next
 
